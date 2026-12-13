@@ -70,15 +70,16 @@ local function check_file(path)
 end
 
 local problems = {} ---@type string[]
-local files = vim.fs.find(function(name)
-  return name:match("%.lua$") ~= nil
-end, { path = "lua", limit = math.huge, type = "file" })
-vim.list_extend(
-  files,
+-- Parenthesized: since Nvim 0.13 vim.fs.find() also returns a list of errors,
+-- which list_extend() would take as its `start` argument.
+local files = (
   vim.fs.find(function(name)
     return name:match("%.lua$") ~= nil
-  end, { path = "plugin", limit = math.huge, type = "file" })
+  end, { path = "lua", limit = math.huge, type = "file" })
 )
+vim.list_extend(files, (vim.fs.find(function(name)
+  return name:match("%.lua$") ~= nil
+end, { path = "plugin", limit = math.huge, type = "file" })))
 table.sort(files)
 for _, file in ipairs(files) do
   vim.list_extend(problems, check_file(file))
