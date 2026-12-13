@@ -11,7 +11,10 @@ local M = {}
 ---@param to string
 ---@param rename? fun() performs the move, when the caller has not done it yet
 function M.on_rename_file(from, to, rename)
-  local changes = { files = { { oldUri = vim.uri_from_fname(from), newUri = vim.uri_from_fname(to) } } }
+  -- vim.uri_from_fname is deprecated since Nvim 0.13, which added vim.uri
+  ---@diagnostic disable-next-line: deprecated (the fallback is for Nvim 0.12)
+  local from_fname = vim.uri and vim.uri.from_fname or vim.uri_from_fname
+  local changes = { files = { { oldUri = from_fname(from), newUri = from_fname(to) } } }
   local clients = vim.lsp.get_clients()
   for _, client in ipairs(clients) do
     if client:supports_method("workspace/willRenameFiles") then

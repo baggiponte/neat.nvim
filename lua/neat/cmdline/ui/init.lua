@@ -25,7 +25,7 @@ function M.process_queue()
   timer:stop()
   while #queue > 0 do
     local item = table.remove(queue, 1)
-    M.ui_attach_cb(vim.F.unpack_len(item))
+    M.ui_attach_cb(item[1], item[2], unpack(item, 3, item.n))
   end
   processing = false
 end
