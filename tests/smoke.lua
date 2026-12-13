@@ -22,8 +22,18 @@ local function check(cond, msg)
   end
 end
 
-local function health_errors()
+-- :checkhealth fills its buffer asynchronously since Nvim 0.13; it sets
+-- 'nomodifiable' once every check is written (also on 0.12, synchronously).
+local function checkhealth()
   vim.cmd("checkhealth neat")
+  local buf = vim.api.nvim_get_current_buf()
+  vim.wait(10000, function()
+    return not vim.bo[buf].modifiable
+  end)
+end
+
+local function health_errors()
+  checkhealth()
   local errors = {}
   for _, line in ipairs(vim.api.nvim_buf_get_lines(0, 0, -1, false)) do
     io.stdout:write("     | " .. line .. "\n")
@@ -59,7 +69,7 @@ function tests.off()
   check(not pcall(require("neat").setup, { notify = { enabled = "yes" } }), "setup() rejects a non-boolean enabled")
   check(#health_errors() == 0, ":checkhealth neat has no errors")
   require("neat").setup({ select = { backnd = "telescope" } })
-  vim.cmd("checkhealth neat")
+  checkhealth()
   local report = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
   vim.cmd("bwipeout!")
   check(report:find("select.backnd", 1, true) ~= nil, ":checkhealth neat lists a misspelled option")
@@ -339,7 +349,7 @@ function tests.cmdline()
   end
   check(vim.o.cmdheight == 1, "cmdline leaves 'cmdheight' alone")
   check(require("neat.cmdline.ui2").start == nil, "neat has no code that sets 'cmdheight' or enables ui2")
-  vim.cmd("checkhealth neat")
+  checkhealth()
   local report = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
   vim.cmd("bwipeout!")
   check(report:find("'cmdheight' is 1", 1, true) ~= nil, ":checkhealth neat warns about 'cmdheight' > 0")
